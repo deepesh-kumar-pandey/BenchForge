@@ -24,13 +24,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Skip Go checks when no module exists
+        if: hashFiles('go.mod') == ''
+        run: echo "No Go module found; skipping Go checks."
+
       - name: Set up Go
+        if: hashFiles('go.mod') != ''
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
 
       - name: Check formatting
+        if: hashFiles('go.mod') != ''
         run: |
           unformatted_files=$(gofmt -l .)
           if [ -n "$unformatted_files" ]; then
@@ -40,10 +46,13 @@ jobs:
           fi
 
       - name: Download dependencies
+        if: hashFiles('go.mod') != ''
         run: go mod download
 
       - name: Run go vet
+        if: hashFiles('go.mod') != ''
         run: go vet ./...
 
       - name: Run tests with race detector
+        if: hashFiles('go.mod') != ''
         run: go test -race -v ./...
