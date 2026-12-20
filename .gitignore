@@ -1,0 +1,43 @@
+
+# Binaries
+benchforge
+*.exe
+*.out
+*.test
+
+# Build directories
+/bin/
+/build/
+/dist/
+
+# Coverage and profiling
+coverage.out
+coverage.html
+*.prof
+*.pprof
+
+# Go workspace
+go.work
+go.work.sum
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local configuration
+benchforge.local.yaml
+benchforge.local.yml
+
+# Logs
+*.log
+
+# IDE and editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
