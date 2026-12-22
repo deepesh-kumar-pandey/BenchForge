@@ -1,14 +1,14 @@
 package config
 
 type Config struct {
-	Project    string
-	Benchmarks []BenchmarkConfig
+	Project    string            `yaml:"project"`
+	Benchmarks []BenchmarkConfig `yaml:"benchmarks"`
 }
 
 type BenchmarkConfig struct {
-	Name        string
-	Type        string
-	Target      string
-	Request     int
-	Concurrency int
+	Name        string `yaml:"name"`
+	Type        string `yaml:"type"`
+	Target      string `yaml:"target"`
+	Request     int    `yaml:"request"`
+	Concurrency int    `yaml:"concurrency"`
 }
