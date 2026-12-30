@@ -21,8 +21,8 @@ func NewTerminalReporter(output io.Writer) *TerminalReporter {
 	}
 }
 
-func (reporter *TerminalReporter) Report(results []metricspkg.Result) error {
-	if len(results) == 0 {
+func (reporter *TerminalReporter) Report(reports []metricspkg.Report) error {
+	if len(reports) == 0 {
 		return fmt.Errorf("no benchmark results to report")
 	}
 
@@ -30,31 +30,54 @@ func (reporter *TerminalReporter) Report(results []metricspkg.Result) error {
 
 	_, writeError := fmt.Fprintln(
 		reporter.writer,
-		"BENCHMARK\tREQUESTS\tSUCCESSFUL\tFAILED\tDURATION\tTHROUGHPUT\tAVG LATENCY\tP50\tP95\tP99",
+		"BENCHMARK\tTYPE\tDURATION\tDETAIL",
 	)
 	if writeError != nil {
 		return fmt.Errorf("write report header: %w", writeError)
 	}
 
-	for _, result := range results {
+	for _, report := range reports {
 		_, writeError = fmt.Fprintf(
 			reporter.writer,
-			"%s\t%d\t%d\t%d\t%s\t%.2f req/s\t%s\t%s\t%s\t%s\n",
-			result.Name,
-			result.TotalRequests,
-			result.Successful,
-			result.Failed,
-			result.Duration.Round(time.Millisecond),
-			result.Throughput,
-			result.AverageLatency,
-			result.P50,
-			result.P95,
-			result.P99,
+			"%s\t%s\t%s\t",
+			report.Name,
+			report.Type,
+			report.Duration.Round(time.Millisecond),
 		)
 		if writeError != nil {
 			return fmt.Errorf(
 				"write report for benchmark %q: %w",
-				result.Name,
+				report.Name,
+				writeError,
+			)
+		}
+
+		switch detail := report.Detail.(type) {
+		case nil:
+			_, writeError = fmt.Fprint(reporter.writer, "-")
+		case DetailRenderer:
+			if renderError := detail.RenderDetail(reporter.writer); renderError != nil {
+				return fmt.Errorf(
+					"render details for benchmark %q: %w",
+					report.Name,
+					renderError,
+				)
+			}
+		default:
+			_, writeError = fmt.Fprint(reporter.writer, detail.Kind())
+		}
+		if writeError != nil {
+			return fmt.Errorf(
+				"write report details for benchmark %q: %w",
+				report.Name,
+				writeError,
+			)
+		}
+
+		if _, writeError = fmt.Fprintln(reporter.writer); writeError != nil {
+			return fmt.Errorf(
+				"write report for benchmark %q: %w",
+				report.Name,
 				writeError,
 			)
 		}
