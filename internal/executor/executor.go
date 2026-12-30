@@ -22,32 +22,37 @@ func NewExecutor(benchmarkRegistry *registry.Registry) *Executor {
 func (executor *Executor) Run(
 	requestContext context.Context,
 	benchmarkConfig config.BenchmarkConfig,
-) (metrics.Result, error) {
+) (metrics.Outcome, error) {
 	if executor.registry == nil {
-		return metrics.Result{}, fmt.Errorf("runner registry cannot be nil")
+		return metrics.Outcome{}, fmt.Errorf("runner registry cannot be nil")
 	}
 
-	benchmarkRunner, runError := executor.registry.Get(benchmarkConfig.Type)
-	if runError != nil {
-		return metrics.Result{}, fmt.Errorf(
-			"get runner for benchmark type %q: %w",
+	definition, getError := executor.registry.Get(benchmarkConfig.Type)
+	if getError != nil {
+		return metrics.Outcome{}, fmt.Errorf(
+			"get runner definition for benchmark type %q: %w",
 			benchmarkConfig.Type,
-			runError,
+			getError,
 		)
 	}
 
-	result, runError := benchmarkRunner.Run(
-		requestContext,
-		benchmarkConfig,
-	)
+	task, decodeError := definition.Decode(&benchmarkConfig.Config)
+	if decodeError != nil {
+		return metrics.Outcome{}, fmt.Errorf(
+			"decode configuration for benchmark %q: %w",
+			benchmarkConfig.Name,
+			decodeError,
+		)
+	}
 
+	outcome, runError := task.Run(requestContext)
 	if runError != nil {
-		return metrics.Result{}, fmt.Errorf(
+		return metrics.Outcome{}, fmt.Errorf(
 			"execute benchmark %q: %w",
 			benchmarkConfig.Name,
 			runError,
 		)
 	}
 
-	return result, nil
+	return outcome, nil
 }
