@@ -3,6 +3,7 @@ package reporter
 import (
 	"bytes"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -16,66 +17,70 @@ func (writer failingWriter) Write(data []byte) (int, error) {
 	return 0, errors.New("simulated write failure")
 }
 
+type testDetail struct {
+	content string
+}
+
+func (detail testDetail) Kind() string {
+	return "test"
+}
+
+func (detail testDetail) RenderDetail(writer io.Writer) error {
+	_, writeError := io.WriteString(writer, detail.content)
+	return writeError
+}
+
 func TestTerminalReporterReport(t *testing.T) {
 	testCases := []struct {
 		name           string
-		results        []metricspkg.Result
+		reports        []metricspkg.Report
 		outputContains []string
 		expectedError  bool
 	}{
 		{
 			name: "successful report with one benchmark",
-			results: []metricspkg.Result{
+			reports: []metricspkg.Report{
 				{
-					Name:           "HTTP Burst",
-					TotalRequests:  100,
-					Successful:     95,
-					Failed:         5,
-					Duration:       2 * time.Second,
-					Throughput:     50,
-					AverageLatency: 20 * time.Millisecond,
-					P50:            15 * time.Millisecond,
-					P95:            40 * time.Millisecond,
-					P99:            60 * time.Millisecond,
+					Name:     "HTTP Burst",
+					Type:     "http",
+					Duration: 2 * time.Second,
+					Detail: testDetail{
+						content: "100 requests, 95 successful, 5 failed, 50.00 req/s",
+					},
 				},
 			},
 			outputContains: []string{
 				"BENCHMARK",
-				"REQUESTS",
-				"SUCCESSFUL",
-				"FAILED",
+				"TYPE",
+				"DURATION",
+				"DETAIL",
 				"HTTP Burst",
-				"100",
-				"95",
-				"5",
-				"50.00 req/s",
+				"http",
+				"2s",
+				"100 requests, 95 successful, 5 failed, 50.00 req/s",
 			},
 		},
 		{
 			name: "successful report with multiple benchmarks",
-			results: []metricspkg.Result{
+			reports: []metricspkg.Report{
 				{
-					Name:          "HTTP Burst",
-					TotalRequests: 100,
-					Successful:    100,
+					Name: "HTTP Burst",
+					Type: "http",
 				},
 				{
-					Name:          "HTTP Bulk",
-					TotalRequests: 500,
-					Successful:    490,
-					Failed:        10,
+					Name: "HTTP Bulk",
+					Type: "http",
 				},
 			},
 			outputContains: []string{
 				"HTTP Burst",
 				"HTTP Bulk",
-				"100",
-				"500",
+				"http",
 			},
 		},
 		{
 			name:          "empty results",
-			results:       []metricspkg.Result{},
+			reports:       []metricspkg.Report{},
 			expectedError: true,
 		},
 	}
@@ -86,7 +91,7 @@ func TestTerminalReporterReport(t *testing.T) {
 
 			terminalReporter := NewTerminalReporter(&output)
 
-			reportError := terminalReporter.Report(testCase.results)
+			reportError := terminalReporter.Report(testCase.reports)
 
 			if testCase.expectedError {
 				if reportError == nil {
@@ -118,11 +123,10 @@ func TestTerminalReporterReport(t *testing.T) {
 func TestTerminalReporterWriteFailure(t *testing.T) {
 	terminalReporter := NewTerminalReporter(failingWriter{})
 
-	reportError := terminalReporter.Report([]metricspkg.Result{
+	reportError := terminalReporter.Report([]metricspkg.Report{
 		{
-			Name:          "HTTP Burst",
-			TotalRequests: 100,
-			Successful:    100,
+			Name: "HTTP Burst",
+			Type: "http",
 		},
 	})
 
