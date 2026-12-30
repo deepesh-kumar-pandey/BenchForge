@@ -8,7 +8,7 @@ import (
 )
 
 type Collector struct {
-	mu           sync.Mutex
+	mutex        sync.Mutex
 	measurements []Measurement
 }
 
@@ -18,69 +18,78 @@ func NewCollector() *Collector {
 	}
 }
 
-func (c *Collector) Add(m Measurement) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.measurements = append(c.measurements, m)
+func (collector *Collector) Add(measurement Measurement) {
+	collector.mutex.Lock()
+	defer collector.mutex.Unlock()
+
+	collector.measurements = append(
+		collector.measurements,
+		measurement,
+	)
 }
 
-func (c *Collector) Calculate(name string, duration time.Duration) (Result, error) {
-	var result Result
+func (collector *Collector) Calculate() (Counts, DurationSummary, error) {
+	var counts Counts
+	var durationSummary DurationSummary
 
-	result.Name = name
-	result.Duration = duration
+	collector.mutex.Lock()
 
-	c.mu.Lock()
-	measurements := make([]Measurement, len(c.measurements))
-	copy(measurements, c.measurements)
-	c.mu.Unlock()
+	measurements := make([]Measurement, len(collector.measurements))
+	copy(measurements, collector.measurements)
+
+	collector.mutex.Unlock()
 
 	latencies := make([]time.Duration, 0, len(measurements))
 	var totalLatency time.Duration
 
-	for _, m := range measurements {
-		result.TotalRequests++
+	for _, measurement := range measurements {
+		counts.Total++
 
-		if m.Successful {
-			result.Successful++
+		if measurement.Successful {
+			counts.Succeeded++
 		} else {
-			result.Failed++
+			counts.Failed++
 		}
 
-		totalLatency += m.Latency
-		latencies = append(latencies, m.Latency)
+		totalLatency += measurement.Latency
+		latencies = append(latencies, measurement.Latency)
 	}
 
-	if result.TotalRequests == 0 {
-		return result, nil
+	if counts.Total == 0 {
+		return counts, durationSummary, nil
 	}
 
-	result.AverageLatency = totalLatency / time.Duration(result.TotalRequests)
+	durationSummary.Mean = totalLatency / time.Duration(counts.Total)
 
-	if duration > 0 {
-		result.Throughput = float64(result.TotalRequests) / duration.Seconds()
-	}
-
-	sort.Slice(latencies, func(i, j int) bool {
-		return latencies[i] < latencies[j]
+	sort.Slice(latencies, func(firstIndex, secondIndex int) bool {
+		return latencies[firstIndex] < latencies[secondIndex]
 	})
 
-	var err error
+	var percentileError error
 
-	result.P50, err = percentile(latencies, 50)
-	if err != nil {
-		return Result{}, fmt.Errorf("calculate P50: %w", err)
+	durationSummary.P50, percentileError = percentile(latencies, 50)
+	if percentileError != nil {
+		return Counts{}, DurationSummary{}, fmt.Errorf(
+			"calculate P50: %w",
+			percentileError,
+		)
 	}
 
-	result.P95, err = percentile(latencies, 95)
-	if err != nil {
-		return Result{}, fmt.Errorf("calculate P95: %w", err)
+	durationSummary.P95, percentileError = percentile(latencies, 95)
+	if percentileError != nil {
+		return Counts{}, DurationSummary{}, fmt.Errorf(
+			"calculate P95: %w",
+			percentileError,
+		)
 	}
 
-	result.P99, err = percentile(latencies, 99)
-	if err != nil {
-		return Result{}, fmt.Errorf("calculate P99: %w", err)
+	durationSummary.P99, percentileError = percentile(latencies, 99)
+	if percentileError != nil {
+		return Counts{}, DurationSummary{}, fmt.Errorf(
+			"calculate P99: %w",
+			percentileError,
+		)
 	}
 
-	return result, nil
+	return counts, durationSummary, nil
 }

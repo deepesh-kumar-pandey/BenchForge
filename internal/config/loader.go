@@ -1,6 +1,7 @@
 package config
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 
@@ -10,17 +11,31 @@ import (
 func Load(filePath string) (Config, error) {
 	var configuration Config
 
-	fileContent, err := os.ReadFile(filePath)
-	if err != nil {
-		return Config{}, fmt.Errorf("read configuration file: %w", err)
+	fileContent, readError := os.ReadFile(filePath)
+	if readError != nil {
+		return Config{}, fmt.Errorf(
+			"read configuration file: %w",
+			readError,
+		)
 	}
 
-	if err := yaml.Unmarshal(fileContent, &configuration); err != nil {
-		return Config{}, fmt.Errorf("decode configuration file: %w", err)
+	configurationDecoder := yaml.NewDecoder(
+		bytes.NewReader(fileContent),
+	)
+	configurationDecoder.KnownFields(true)
+
+	if decodeError := configurationDecoder.Decode(&configuration); decodeError != nil {
+		return Config{}, fmt.Errorf(
+			"decode configuration file: %w",
+			decodeError,
+		)
 	}
 
-	if err := configuration.Validate(); err != nil {
-		return Config{}, fmt.Errorf("validate configuration: %w", err)
+	if validateError := configuration.Validate(); validateError != nil {
+		return Config{}, fmt.Errorf(
+			"validate configuration: %w",
+			validateError,
+		)
 	}
 
 	return configuration, nil

@@ -22,18 +22,23 @@ func NewEngine(benchmarkExecutor *executorpkg.Executor) *Engine {
 func (engine *Engine) Run(
 	requestContext context.Context,
 	benchmarkConfig configpkg.BenchmarkConfig,
-) (metricspkg.Result, error) {
-	result, runError := engine.executor.Run(
+) (metricspkg.Report, error) {
+	outcome, runError := engine.executor.Run(
 		requestContext,
 		benchmarkConfig,
 	)
 	if runError != nil {
-		return metricspkg.Result{}, fmt.Errorf(
+		return metricspkg.Report{}, fmt.Errorf(
 			"run benchmark %q: %w",
 			benchmarkConfig.Name,
 			runError,
 		)
 	}
 
-	return result, nil
+	return metricspkg.Report{
+		Name:     benchmarkConfig.Name,
+		Type:     benchmarkConfig.Type,
+		Duration: outcome.Duration,
+		Detail:   outcome.Detail,
+	}, nil
 }

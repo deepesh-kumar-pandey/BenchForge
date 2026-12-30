@@ -4,32 +4,47 @@ import (
 	"testing"
 
 	"github.com/deepesh-kumar-pandey/benchforge/internal/runner"
+	"gopkg.in/yaml.v3"
 )
+
+type mockDefinition struct{}
+
+func (definition *mockDefinition) Decode(
+	configurationNode *yaml.Node,
+) (runner.Task, error) {
+	return nil, nil
+}
 
 func TestRegistryRegister(t *testing.T) {
 	testCases := []struct {
-		name            string
-		runnerName      string
-		benchmarkRunner runner.Runner
-		expectError     bool
+		name        string
+		runnerName  string
+		definition  runner.Definition
+		expectError bool
 	}{
 		{
-			name:            "successful registration",
-			runnerName:      "http",
-			benchmarkRunner: runner.NewHTTPRunner(),
-			expectError:     false,
+			name:        "successful registration",
+			runnerName:  "http",
+			definition:  &mockDefinition{},
+			expectError: false,
 		},
 		{
-			name:            "empty runner name",
-			runnerName:      "",
-			benchmarkRunner: runner.NewHTTPRunner(),
-			expectError:     true,
+			name:        "empty runner name",
+			runnerName:  "",
+			definition:  &mockDefinition{},
+			expectError: true,
 		},
 		{
-			name:            "nil runner",
-			runnerName:      "http",
-			benchmarkRunner: nil,
-			expectError:     true,
+			name:        "whitespace runner name",
+			runnerName:  "   ",
+			definition:  &mockDefinition{},
+			expectError: true,
+		},
+		{
+			name:        "nil definition",
+			runnerName:  "http",
+			definition:  nil,
+			expectError: true,
 		},
 	}
 
@@ -37,16 +52,16 @@ func TestRegistryRegister(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			registry := NewRegistry()
 
-			runError := registry.Register(
+			registrationError := registry.Register(
 				testCase.runnerName,
-				testCase.benchmarkRunner,
+				testCase.definition,
 			)
 
-			if (runError != nil) != testCase.expectError {
+			if (registrationError != nil) != testCase.expectError {
 				t.Errorf(
 					"expected error: %t, got error: %v",
 					testCase.expectError,
-					runError,
+					registrationError,
 				)
 			}
 		})
@@ -79,28 +94,33 @@ func TestRegistryGet(t *testing.T) {
 			registry := NewRegistry()
 
 			if testCase.register {
-				runError := registry.Register(
+				registrationError := registry.Register(
 					"http",
-					runner.NewHTTPRunner(),
+					&mockDefinition{},
 				)
 
-				if runError != nil {
-					t.Fatalf("failed to register runner: %v", runError)
+				if registrationError != nil {
+					t.Fatalf(
+						"failed to register definition: %v",
+						registrationError,
+					)
 				}
 			}
 
-			benchmarkRunner, runError := registry.Get(testCase.runnerName)
+			definition, retrievalError := registry.Get(
+				testCase.runnerName,
+			)
 
-			if (runError != nil) != testCase.expectError {
+			if (retrievalError != nil) != testCase.expectError {
 				t.Errorf(
 					"expected error: %t, got error: %v",
 					testCase.expectError,
-					runError,
+					retrievalError,
 				)
 			}
 
-			if !testCase.expectError && benchmarkRunner == nil {
-				t.Error("expected a registered runner, got nil")
+			if !testCase.expectError && definition == nil {
+				t.Error("expected a registered definition, got nil")
 			}
 		})
 	}
@@ -109,17 +129,20 @@ func TestRegistryGet(t *testing.T) {
 func TestRegistryDuplicateRegistration(t *testing.T) {
 	registry := NewRegistry()
 
-	firstRunner := runner.NewHTTPRunner()
-	secondRunner := runner.NewHTTPRunner()
+	firstDefinition := &mockDefinition{}
+	secondDefinition := &mockDefinition{}
 
-	runError := registry.Register("http", firstRunner)
-	if runError != nil {
-		t.Fatalf("unexpected error during first registration: %v", runError)
+	registrationError := registry.Register("http", firstDefinition)
+	if registrationError != nil {
+		t.Fatalf(
+			"unexpected error during first registration: %v",
+			registrationError,
+		)
 	}
 
-	runError = registry.Register("http", secondRunner)
+	registrationError = registry.Register("http", secondDefinition)
 
-	if runError == nil {
+	if registrationError == nil {
 		t.Fatal("expected duplicate registration error, got nil")
 	}
 }

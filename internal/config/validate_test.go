@@ -1,6 +1,8 @@
 package config
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestConfigValidate(t *testing.T) {
 	testCases := []struct {
@@ -14,11 +16,8 @@ func TestConfigValidate(t *testing.T) {
 				Project: "BenchForge",
 				Benchmarks: []BenchmarkConfig{
 					{
-						Name:        "API benchmark",
-						Type:        "http",
-						Target:      "http://localhost:8080/health",
-						Request:     100,
-						Concurrency: 10,
+						Name: "API benchmark",
+						Type: "http",
 					},
 				},
 			},
@@ -29,11 +28,8 @@ func TestConfigValidate(t *testing.T) {
 			configuration: Config{
 				Benchmarks: []BenchmarkConfig{
 					{
-						Name:        "API benchmark",
-						Type:        "http",
-						Target:      "http://localhost:8080/health",
-						Request:     100,
-						Concurrency: 10,
+						Name: "API benchmark",
+						Type: "http",
 					},
 				},
 			},
@@ -52,10 +48,7 @@ func TestConfigValidate(t *testing.T) {
 				Project: "BenchForge",
 				Benchmarks: []BenchmarkConfig{
 					{
-						Type:        "http",
-						Target:      "http://localhost:8080/health",
-						Request:     100,
-						Concurrency: 10,
+						Type: "http",
 					},
 				},
 			},
@@ -67,91 +60,41 @@ func TestConfigValidate(t *testing.T) {
 				Project: "BenchForge",
 				Benchmarks: []BenchmarkConfig{
 					{
-						Name:        "API benchmark",
-						Target:      "http://localhost:8080/health",
-						Request:     100,
-						Concurrency: 10,
+						Name: "API benchmark",
 					},
 				},
 			},
 			expectError: true,
 		},
 		{
-			name: "empty benchmark target",
+			name: "multiple valid benchmarks",
 			configuration: Config{
 				Project: "BenchForge",
 				Benchmarks: []BenchmarkConfig{
 					{
-						Name:        "API benchmark",
-						Type:        "http",
-						Request:     100,
-						Concurrency: 10,
+						Name: "HTTP Burst",
+						Type: "http",
+					},
+					{
+						Name: "Command Benchmark",
+						Type: "command",
 					},
 				},
 			},
-			expectError: true,
+			expectError: false,
 		},
 		{
-			name: "zero request count",
+			name: "runner-specific configuration is not validated here",
 			configuration: Config{
 				Project: "BenchForge",
 				Benchmarks: []BenchmarkConfig{
 					{
-						Name:        "API benchmark",
-						Type:        "http",
-						Target:      "http://localhost:8080/health",
-						Concurrency: 10,
+						Name: "API benchmark",
+						Type: "http",
 					},
 				},
 			},
-			expectError: true,
-		},
-		{
-			name: "negative request count",
-			configuration: Config{
-				Project: "BenchForge",
-				Benchmarks: []BenchmarkConfig{
-					{
-						Name:        "API benchmark",
-						Type:        "http",
-						Target:      "http://localhost:8080/health",
-						Request:     -1,
-						Concurrency: 10,
-					},
-				},
-			},
-			expectError: true,
-		},
-		{
-			name: "zero concurrency",
-			configuration: Config{
-				Project: "BenchForge",
-				Benchmarks: []BenchmarkConfig{
-					{
-						Name:    "API benchmark",
-						Type:    "http",
-						Target:  "http://localhost:8080/health",
-						Request: 100,
-					},
-				},
-			},
-			expectError: true,
-		},
-		{
-			name: "negative concurrency",
-			configuration: Config{
-				Project: "BenchForge",
-				Benchmarks: []BenchmarkConfig{
-					{
-						Name:        "API benchmark",
-						Type:        "http",
-						Target:      "http://localhost:8080/health",
-						Request:     100,
-						Concurrency: -1,
-					},
-				},
-			},
-			expectError: true,
+			expectError: false,
 		},
 	}
 

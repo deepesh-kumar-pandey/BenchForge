@@ -2,44 +2,84 @@ package registry
 
 import (
 	"fmt"
+	"strings"
+	"sync"
 
 	"github.com/deepesh-kumar-pandey/benchforge/internal/runner"
 )
 
 type Registry struct {
-	runners map[string]runner.Runner
+	mutex       sync.RWMutex
+	definitions map[string]runner.Definition
 }
 
 func NewRegistry() *Registry {
 	return &Registry{
-		runners: make(map[string]runner.Runner),
+		definitions: make(map[string]runner.Definition),
 	}
 }
 
-func (registry *Registry) Register(name string, benchmarkRunner runner.Runner) error {
-	if name == "" {
-		return fmt.Errorf("runner name cannot be empty")
+func (registry *Registry) Register(
+	name string,
+	definition runner.Definition,
+) error {
+	if registry == nil {
+		return fmt.Errorf("registry cannot be nil")
 	}
 
-	if benchmarkRunner == nil {
-		return fmt.Errorf("runner cannot be nil")
+	normalizedName := strings.ToLower(strings.TrimSpace(name))
+
+	if normalizedName == "" {
+		return fmt.Errorf("runner definition name cannot be empty")
 	}
 
-	if _, exists := registry.runners[name]; exists {
-		return fmt.Errorf("runner %q is already registered", name)
+	if definition == nil {
+		return fmt.Errorf("runner definition cannot be nil")
 	}
 
-	registry.runners[name] = benchmarkRunner
+	registry.mutex.Lock()
+	defer registry.mutex.Unlock()
+
+	if registry.definitions == nil {
+		registry.definitions = make(map[string]runner.Definition)
+	}
+
+	if _, exists := registry.definitions[normalizedName]; exists {
+		return fmt.Errorf(
+			"runner definition %q is already registered",
+			normalizedName,
+		)
+	}
+
+	registry.definitions[normalizedName] = definition
 
 	return nil
 }
 
-func (registry *Registry) Get(name string) (runner.Runner, error) {
-	benchmarkRunner, exists := registry.runners[name]
-
-	if !exists {
-		return nil, fmt.Errorf("runner %q is not registered", name)
+func (registry *Registry) Get(
+	name string,
+) (runner.Definition, error) {
+	if registry == nil {
+		return nil, fmt.Errorf("registry cannot be nil")
 	}
 
-	return benchmarkRunner, nil
+	normalizedName := strings.ToLower(strings.TrimSpace(name))
+
+	if normalizedName == "" {
+		return nil, fmt.Errorf("runner definition name cannot be empty")
+	}
+
+	registry.mutex.RLock()
+	defer registry.mutex.RUnlock()
+
+	definition, exists := registry.definitions[normalizedName]
+
+	if !exists {
+		return nil, fmt.Errorf(
+			"runner definition %q is not registered",
+			normalizedName,
+		)
+	}
+
+	return definition, nil
 }

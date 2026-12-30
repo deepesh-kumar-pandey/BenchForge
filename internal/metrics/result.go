@@ -2,15 +2,18 @@ package metrics
 
 import "time"
 
-type Result struct {
-	Name           string
-	TotalRequests  int
-	Successful     int
-	Failed         int
-	Duration       time.Duration
-	Throughput     float64
-	AverageLatency time.Duration
-	P50            time.Duration
-	P95            time.Duration
-	P99            time.Duration
+type Report struct {
+	Name     string
+	Type     string
+	Duration time.Duration
+	Detail   Detail
+}
+
+type Outcome struct {
+	Duration time.Duration
+	Detail   Detail
+}
+
+type Detail interface {
+	Kind() string
 }

@@ -1,6 +1,8 @@
 package config
 
-import "fmt"
+import (
+	"fmt"
+)
 
 func (configuration Config) Validate() error {
 	if configuration.Project == "" {
@@ -22,27 +24,6 @@ func (configuration Config) Validate() error {
 		if benchmarkConfig.Type == "" {
 			return fmt.Errorf(
 				"benchmark %q: type cannot be empty",
-				benchmarkConfig.Name,
-			)
-		}
-
-		if benchmarkConfig.Target == "" {
-			return fmt.Errorf(
-				"benchmark %q: target cannot be empty",
-				benchmarkConfig.Name,
-			)
-		}
-
-		if benchmarkConfig.Request <= 0 {
-			return fmt.Errorf(
-				"benchmark %q: request count must be greater than zero",
-				benchmarkConfig.Name,
-			)
-		}
-
-		if benchmarkConfig.Concurrency <= 0 {
-			return fmt.Errorf(
-				"benchmark %q: concurrency must be greater than zero",
 				benchmarkConfig.Name,
 			)
 		}
