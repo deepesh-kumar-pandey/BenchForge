@@ -4,23 +4,25 @@ import (
 	"context"
 	"errors"
 	"testing"
-	"time"
 
 	"github.com/deepesh-kumar-pandey/benchforge/internal/config"
 	"github.com/deepesh-kumar-pandey/benchforge/internal/metrics"
 	"github.com/deepesh-kumar-pandey/benchforge/internal/registry"
+	"github.com/deepesh-kumar-pandey/benchforge/internal/runner"
+	"gopkg.in/yaml.v3"
 )
 
+type mockRunnerConfig struct{}
+
 type mockRunner struct {
-	result   metrics.Result
 	runError error
 }
 
 func (mockRunner *mockRunner) Run(
 	requestContext context.Context,
-	benchmarkConfig config.BenchmarkConfig,
-) (metrics.Result, error) {
-	return mockRunner.result, mockRunner.runError
+	configuration mockRunnerConfig,
+) (metrics.Outcome, error) {
+	return metrics.Outcome{}, mockRunner.runError
 }
 
 func TestExecutorRun(t *testing.T) {
@@ -29,27 +31,29 @@ func TestExecutorRun(t *testing.T) {
 		runnerName      string
 		benchmarkRunner *mockRunner
 		registerRunner  bool
+		decodeError     error
 		expectError     bool
 	}{
 		{
-			name:       "successful execution",
-			runnerName: "http",
-			benchmarkRunner: &mockRunner{
-				result: metrics.Result{
-					Name:          "API benchmark",
-					TotalRequests: 100,
-					Successful:    100,
-					Duration:      time.Second,
-				},
-			},
-			registerRunner: true,
-			expectError:    false,
+			name:            "successful execution",
+			runnerName:      "http",
+			benchmarkRunner: &mockRunner{},
+			registerRunner:  true,
+			expectError:     false,
 		},
 		{
 			name:           "unregistered runner",
 			runnerName:     "http",
 			registerRunner: false,
 			expectError:    true,
+		},
+		{
+			name:            "configuration decoding error",
+			runnerName:      "http",
+			benchmarkRunner: &mockRunner{},
+			registerRunner:  true,
+			decodeError:     errors.New("configuration decoding failed"),
+			expectError:     true,
 		},
 		{
 			name:       "runner execution error",
@@ -67,26 +71,41 @@ func TestExecutorRun(t *testing.T) {
 			benchmarkRegistry := registry.NewRegistry()
 
 			if testCase.registerRunner {
-				registerError := benchmarkRegistry.Register(
-					testCase.runnerName,
+				decodeConfiguration := func(
+					configurationNode *yaml.Node,
+				) (mockRunnerConfig, error) {
+					if testCase.decodeError != nil {
+						return mockRunnerConfig{}, testCase.decodeError
+					}
+
+					return mockRunnerConfig{}, nil
+				}
+
+				definition, definitionError := runner.NewDefinition[mockRunnerConfig](
+					decodeConfiguration,
 					testCase.benchmarkRunner,
 				)
+				if definitionError != nil {
+					t.Fatalf("failed to create runner definition: %v", definitionError)
+				}
+
+				registerError := benchmarkRegistry.Register(
+					testCase.runnerName,
+					definition,
+				)
 				if registerError != nil {
-					t.Fatalf("failed to register runner: %v", registerError)
+					t.Fatalf("failed to register runner definition: %v", registerError)
 				}
 			}
 
 			executor := NewExecutor(benchmarkRegistry)
 
 			benchmarkConfig := config.BenchmarkConfig{
-				Name:        "API benchmark",
-				Type:        testCase.runnerName,
-				Target:      "http://localhost:8080/health",
-				Request:     100,
-				Concurrency: 10,
+				Name: "API benchmark",
+				Type: testCase.runnerName,
 			}
 
-			result, runError := executor.Run(
+			_, runError := executor.Run(
 				context.Background(),
 				benchmarkConfig,
 			)
@@ -96,13 +115,6 @@ func TestExecutorRun(t *testing.T) {
 					"expected error: %t, got error: %v",
 					testCase.expectError,
 					runError,
-				)
-			}
-
-			if !testCase.expectError && result.TotalRequests != 100 {
-				t.Errorf(
-					"expected 100 requests, got %d",
-					result.TotalRequests,
 				)
 			}
 		})

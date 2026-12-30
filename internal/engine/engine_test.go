@@ -10,18 +10,22 @@ import (
 	executorpkg "github.com/deepesh-kumar-pandey/benchforge/internal/executor"
 	metricspkg "github.com/deepesh-kumar-pandey/benchforge/internal/metrics"
 	registrypkg "github.com/deepesh-kumar-pandey/benchforge/internal/registry"
+	runnerpkg "github.com/deepesh-kumar-pandey/benchforge/internal/runner"
+	"gopkg.in/yaml.v3"
 )
 
+type mockRunnerConfig struct{}
+
 type mockRunner struct {
-	result   metricspkg.Result
+	outcome  metricspkg.Outcome
 	runError error
 }
 
 func (mockRunner *mockRunner) Run(
 	requestContext context.Context,
-	benchmarkConfig configpkg.BenchmarkConfig,
-) (metricspkg.Result, error) {
-	return mockRunner.result, mockRunner.runError
+	configuration mockRunnerConfig,
+) (metricspkg.Outcome, error) {
+	return mockRunner.outcome, mockRunner.runError
 }
 
 func TestEngineRun(t *testing.T) {
@@ -35,11 +39,8 @@ func TestEngineRun(t *testing.T) {
 			name:           "successful execution",
 			registerRunner: true,
 			benchmarkRunner: &mockRunner{
-				result: metricspkg.Result{
-					Name:          "API benchmark",
-					TotalRequests: 100,
-					Successful:    100,
-					Duration:      time.Second,
+				outcome: metricspkg.Outcome{
+					Duration: time.Second,
 				},
 			},
 			expectError: false,
@@ -64,9 +65,19 @@ func TestEngineRun(t *testing.T) {
 			benchmarkRegistry := registrypkg.NewRegistry()
 
 			if testCase.registerRunner {
+				definition, definitionError := runnerpkg.NewDefinition(
+					func(*yaml.Node) (mockRunnerConfig, error) {
+						return mockRunnerConfig{}, nil
+					},
+					testCase.benchmarkRunner,
+				)
+				if definitionError != nil {
+					t.Fatalf("failed to create runner definition: %v", definitionError)
+				}
+
 				registerError := benchmarkRegistry.Register(
 					"http",
-					testCase.benchmarkRunner,
+					definition,
 				)
 				if registerError != nil {
 					t.Fatalf("failed to register runner: %v", registerError)
@@ -77,11 +88,8 @@ func TestEngineRun(t *testing.T) {
 			benchmarkEngine := NewEngine(benchmarkExecutor)
 
 			benchmarkConfig := configpkg.BenchmarkConfig{
-				Name:        "API benchmark",
-				Type:        "http",
-				Target:      "http://localhost:8080/health",
-				Request:     100,
-				Concurrency: 10,
+				Name: "API benchmark",
+				Type: "http",
 			}
 
 			result, runError := benchmarkEngine.Run(
@@ -98,18 +106,24 @@ func TestEngineRun(t *testing.T) {
 			}
 
 			if !testCase.expectError {
-				if result.TotalRequests != 100 {
+				if result.Name != benchmarkConfig.Name {
 					t.Errorf(
-						"expected 100 requests, got %d",
-						result.TotalRequests,
+						"expected report name %q, got %q",
+						benchmarkConfig.Name,
+						result.Name,
 					)
 				}
 
-				if result.Successful != 100 {
+				if result.Type != benchmarkConfig.Type {
 					t.Errorf(
-						"expected 100 successful requests, got %d",
-						result.Successful,
+						"expected report type %q, got %q",
+						benchmarkConfig.Type,
+						result.Type,
 					)
+				}
+
+				if result.Duration != time.Second {
+					t.Errorf("expected duration %s, got %s", time.Second, result.Duration)
 				}
 			}
 		})
