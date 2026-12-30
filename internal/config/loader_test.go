@@ -20,9 +20,10 @@ project: BenchForge
 benchmarks:
   - name: API benchmark
     type: http
-    target: http://localhost:8080/health
-    request: 100
-    concurrency: 10
+    config:
+      target: http://localhost:8080/health
+      request: 100
+      concurrency: 10
 `,
 			createFile:  true,
 			expectError: false,
@@ -39,21 +40,18 @@ project: BenchForge
 benchmarks:
   - name: API benchmark
     type: http
-    request: [
+    config:
+      request: [
 `,
 			createFile:  true,
 			expectError: true,
 		},
 		{
-			name: "invalid configuration",
+			name: "invalid common configuration",
 			fileContent: `
 project: BenchForge
 benchmarks:
   - name: API benchmark
-    type: http
-    target: http://localhost:8080/health
-    request: 0
-    concurrency: 10
 `,
 			createFile:  true,
 			expectError: true,
@@ -91,57 +89,49 @@ benchmarks:
 				)
 			}
 
-			if !testCase.expectError {
-				if configuration.Project != "BenchForge" {
-					t.Errorf(
-						"expected project BenchForge, got %q",
-						configuration.Project,
-					)
-				}
+			if testCase.expectError {
+				return
+			}
 
-				if len(configuration.Benchmarks) != 1 {
-					t.Fatalf(
-						"expected 1 benchmark, got %d",
-						len(configuration.Benchmarks),
-					)
-				}
+			if configuration.Project != "BenchForge" {
+				t.Errorf(
+					"expected project BenchForge, got %q",
+					configuration.Project,
+				)
+			}
 
-				benchmarkConfig := configuration.Benchmarks[0]
+			if len(configuration.Benchmarks) != 1 {
+				t.Fatalf(
+					"expected 1 benchmark, got %d",
+					len(configuration.Benchmarks),
+				)
+			}
 
-				if benchmarkConfig.Name != "API benchmark" {
-					t.Errorf(
-						"expected benchmark name API benchmark, got %q",
-						benchmarkConfig.Name,
-					)
-				}
+			benchmarkConfig := configuration.Benchmarks[0]
 
-				if benchmarkConfig.Type != "http" {
-					t.Errorf(
-						"expected type http, got %q",
-						benchmarkConfig.Type,
-					)
-				}
+			if benchmarkConfig.Name != "API benchmark" {
+				t.Errorf(
+					"expected benchmark name API benchmark, got %q",
+					benchmarkConfig.Name,
+				)
+			}
 
-				if benchmarkConfig.Target != "http://localhost:8080/health" {
-					t.Errorf(
-						"unexpected target: %q",
-						benchmarkConfig.Target,
-					)
-				}
+			if benchmarkConfig.Type != "http" {
+				t.Errorf(
+					"expected type http, got %q",
+					benchmarkConfig.Type,
+				)
+			}
 
-				if benchmarkConfig.Request != 100 {
-					t.Errorf(
-						"expected 100 requests, got %d",
-						benchmarkConfig.Request,
-					)
-				}
+			if benchmarkConfig.Config.Kind == 0 {
+				t.Fatal("expected runner-specific configuration to be loaded")
+			}
 
-				if benchmarkConfig.Concurrency != 10 {
-					t.Errorf(
-						"expected concurrency 10, got %d",
-						benchmarkConfig.Concurrency,
-					)
-				}
+			if benchmarkConfig.Config.Kind != 4 {
+				t.Errorf(
+					"expected mapping node, got kind %d",
+					benchmarkConfig.Config.Kind,
+				)
 			}
 		})
 	}
