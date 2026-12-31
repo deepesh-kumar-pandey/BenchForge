@@ -1,6 +1,8 @@
 package preset
 
-import "fmt"
+import (
+	"fmt"
+)
 
 var builtInPresets = []Preset{
 	{
@@ -41,6 +43,16 @@ var builtInPresets = []Preset{
 	},
 }
 
+var builtInPresetsByID = func() map[string]Preset {
+	presets := make(map[string]Preset, len(builtInPresets))
+
+	for _, preset := range builtInPresets {
+		presets[preset.ID] = preset
+	}
+
+	return presets
+}()
+
 func GetPresets() []Preset {
 	presets := make([]Preset, len(builtInPresets))
 	copy(presets, builtInPresets)
@@ -49,11 +61,10 @@ func GetPresets() []Preset {
 }
 
 func GetPreset(id string) (Preset, error) {
-	for _, preset := range builtInPresets {
-		if preset.ID == id {
-			return preset, nil
-		}
+	preset, exists := builtInPresetsByID[id]
+	if !exists {
+		return Preset{}, fmt.Errorf("preset %q not found", id)
 	}
 
-	return Preset{}, fmt.Errorf("preset %q not found", id)
+	return preset, nil
 }
