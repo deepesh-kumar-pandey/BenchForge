@@ -1,0 +1,9 @@
+project: BenchForge Mixed Response Test
+
+benchmarks:
+  - name: HTTP Mixed Test
+    type: http
+    config:
+      target: http://localhost:8080/mixed
+      request: 100
+      concurrency: 10

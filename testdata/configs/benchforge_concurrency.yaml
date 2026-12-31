@@ -1,0 +1,37 @@
+project: BenchForge Concurrency Test
+
+benchmarks:
+  - name: Concurrency 1
+    type: http
+    config:
+      target: http://localhost:8080
+      request: 200
+      concurrency: 1
+
+  - name: Concurrency 5
+    type: http
+    config:
+      target: http://localhost:8080
+      request: 200
+      concurrency: 5
+
+  - name: Concurrency 10
+    type: http
+    config:
+      target: http://localhost:8080
+      request: 200
+      concurrency: 10
+
+  - name: Concurrency 25
+    type: http
+    config:
+      target: http://localhost:8080
+      request: 200
+      concurrency: 25
+
+  - name: Concurrency 50
+    type: http
+    config:
+      target: http://localhost:8080
+      request: 200
+      concurrency: 50

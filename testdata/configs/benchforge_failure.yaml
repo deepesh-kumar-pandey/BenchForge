@@ -1,0 +1,9 @@
+project: BenchForge Failure Test
+
+benchmarks:
+  - name: HTTP Failure Test
+    type: http
+    config:
+      target: http://localhost:8080/failure
+      request: 100
+      concurrency: 10

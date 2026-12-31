@@ -1,0 +1,16 @@
+project: BenchForge
+
+benchmarks:
+  - name: HTTP Burst
+    type: http
+    config:
+      target: http://localhost:8080
+      request: 100
+      concurrency: 10
+
+  - name: HTTP Bulk
+    type: http
+    config:
+      target: http://localhost:8080
+      request: 500
+      concurrency: 25
