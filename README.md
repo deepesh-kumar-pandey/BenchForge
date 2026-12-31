@@ -47,8 +47,8 @@ BenchForge provides a structured benchmarking engine with typed runners, configu
 
 ## 1. Overview
 
-\<details>
-\<summary>Expand Overview\</summary>
+<details>
+<summary>Expand Overview</summary>
 
 BenchForge is a configurable benchmarking engine built around a modular execution pipeline.
 
@@ -68,14 +68,14 @@ The engine separates the major responsibilities:
 
 The architecture is intended to make adding new workload types possible without redesigning the existing execution pipeline.
 
-\</details>
+</details>
 
 ---
 
 ## 2. Features
 
-\<details>
-\<summary>Expand Features\</summary>
+<details>
+<summary>Expand Features</summary>
 
 ### Implemented
 
@@ -107,14 +107,14 @@ The architecture is intended to make adding new workload types possible without 
 | `http-stress`  | Higher-pressure HTTP workload    |
 | `http-latency` | Latency-focused HTTP workload    |
 
-\</details>
+</details>
 
 ---
 
 ## 3. Architecture
 
-\<details>
-\<summary>Expand Architecture\</summary>
+<details>
+<summary>Expand Architecture</summary>
 
 BenchForge uses the CLI as its entry point. The CLI loads YAML configuration or resolves presets, invokes the engine with each benchmark definition, and sends the resulting reports to the reporter. The engine delegates workload execution through the executor and runner registry.
 
@@ -221,14 +221,14 @@ flowchart LR
 | Metrics       | Collects and calculates performance measurements   |
 | Reporter      | Formats and presents benchmark results             |
 
-\</details>
+</details>
 
 ---
 
 ## 4. Execution Flow
 
-\<details>
-\<summary>Expand Execution Flow\</summary>
+<details>
+<summary>Expand Execution Flow</summary>
 
 ### 4.1 Application startup
 
@@ -344,14 +344,14 @@ sequenceDiagram
     end
 ```
 
-\</details>
+</details>
 
 ---
 
 ## 5. Project Structure
 
-\<details>
-\<summary>Expand Project Structure\</summary>
+<details>
+<summary>Expand Project Structure</summary>
 
 The project follows a package-oriented structure with a dedicated CLI entry point and internal modules.
 
@@ -388,14 +388,14 @@ The project follows a package-oriented structure with a dedicated CLI entry poin
 
 The tree above shows the main architectural packages and the locations of sample and test configurations; individual source and test files are omitted for readability.
 
-\</details>
+</details>
 
 ---
 
 ## 6. Modules
 
-\<details>
-\<summary>Expand Modules\</summary>
+<details>
+<summary>Expand Modules</summary>
 
 ### 6.1 `cmd/benchforge`
 
@@ -554,14 +554,14 @@ Responsibilities:
 - Display execution statistics.
 - Present latency and throughput measurements.
 
-\</details>
+</details>
 
 ---
 
 ## 7. CLI Reference
 
-\<details>
-\<summary>Expand CLI Reference\</summary>
+<details>
+<summary>Expand CLI Reference</summary>
 
 BenchForge provides commands for interacting with benchmark presets.
 
@@ -601,14 +601,14 @@ go build -o benchforge ./cmd/benchforge
 ./benchforge --help
 ```
 
-\</details>
+</details>
 
 ---
 
 ## 8. Benchmark Metrics
 
-\<details>
-\<summary>Expand Benchmark Metrics\</summary>
+<details>
+<summary>Expand Benchmark Metrics</summary>
 
 BenchForge collects measurements during workload execution and calculates aggregate performance statistics.
 
@@ -641,14 +641,14 @@ Requests  Success  Fail  Duration  Throughput  Avg  P50  P95  P99
 
 Latency percentiles help identify response-time distribution and tail-latency behavior that an average alone cannot reveal.
 
-\</details>
+</details>
 
 ---
 
 ## 9. Reliability and Validation
 
-\<details>
-\<summary>Expand Reliability and Validation\</summary>
+<details>
+<summary>Expand Reliability and Validation</summary>
 
 ### 9.1 Strict configuration decoding
 
@@ -680,14 +680,14 @@ The runner records individual request failures and continues processing other re
 
 Execution-level errors are returned to the calling engine.
 
-\</details>
+</details>
 
 ---
 
 ## 10. Testing
 
-\<details>
-\<summary>Expand Testing\</summary>
+<details>
+<summary>Expand Testing</summary>
 
 BenchForge uses Go's testing framework to validate individual modules and their interactions.
 
@@ -733,14 +733,14 @@ Testing focuses on:
 - CLI behavior.
 - Error handling.
 
-\</details>
+</details>
 
 ---
 
 ## 11. Running Locally
 
-\<details>
-\<summary>Expand Running Locally\</summary>
+<details>
+<summary>Expand Running Locally</summary>
 
 ### Prerequisites
 
@@ -791,14 +791,14 @@ go build -o benchforge ./cmd/benchforge
 
 The executable is generated in the project root.
 
-\</details>
+</details>
 
 ---
 
 ## 12. Design Decisions
 
-\<details>
-\<summary>Expand Design Decisions\</summary>
+<details>
+<summary>Expand Design Decisions</summary>
 
 ### 12.1 Modular package boundaries
 
@@ -828,13 +828,14 @@ This makes performance analysis more informative, particularly when workloads ha
 
 New capabilities should preserve the existing execution contracts and be validated through tests before being integrated into the main execution pipeline.
 
-\</details>
+</details>
 
 ---
 
 ## 13. Future Improvements
 
-\<details> \<summary>Expand Future Improvements\</summary>
+<details>
+<summary>Expand Future Improvements</summary>
 
 The following items represent planned extensions, not currently implemented functionality.
 
@@ -871,7 +872,7 @@ The following items represent planned extensions, not currently implemented func
 - Additional workload definitions.
 - More configurable benchmark execution strategies.
 
-\</details>
+</details>
 
 ---
 
