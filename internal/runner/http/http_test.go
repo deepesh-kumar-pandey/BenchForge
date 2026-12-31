@@ -3,6 +3,7 @@ package http
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -106,6 +107,126 @@ func TestHTTPRunnerRun(t *testing.T) {
 				t.Error("expected positive benchmark duration")
 			}
 		})
+	}
+}
+
+func TestHTTPRunnerRunValidation(t *testing.T) {
+	testCases := []struct {
+		name           string
+		httpRunner     *HTTPRunner
+		requestContext context.Context
+		configuration  Config
+		expectedError  string
+	}{
+		{
+			name:           "nil context",
+			httpRunner:     NewHTTPRunner(),
+			requestContext: nil,
+			configuration: Config{
+				Target:      "http://localhost:8080",
+				Request:     1,
+				Concurrency: 1,
+			},
+			expectedError: "HTTP benchmark context cannot be nil",
+		},
+		{
+			name:           "nil HTTP runner",
+			httpRunner:     nil,
+			requestContext: context.Background(),
+			configuration: Config{
+				Target:      "http://localhost:8080",
+				Request:     1,
+				Concurrency: 1,
+			},
+			expectedError: "HTTP runner is not initialized",
+		},
+		{
+			name:           "nil HTTP client",
+			httpRunner:     &HTTPRunner{},
+			requestContext: context.Background(),
+			configuration: Config{
+				Target:      "http://localhost:8080",
+				Request:     1,
+				Concurrency: 1,
+			},
+			expectedError: "HTTP runner is not initialized",
+		},
+		{
+			name:           "invalid configuration",
+			httpRunner:     NewHTTPRunner(),
+			requestContext: context.Background(),
+			configuration:  Config{},
+			expectedError:  "HTTP benchmark target cannot be empty",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := testCase.httpRunner.Run(
+				testCase.requestContext,
+				testCase.configuration,
+			)
+
+			if err == nil {
+				t.Fatal("expected an error, got nil")
+			}
+
+			if err.Error() != testCase.expectedError {
+				t.Errorf(
+					"expected error %q, got %q",
+					testCase.expectedError,
+					err.Error(),
+				)
+			}
+		})
+	}
+}
+
+func TestHTTPRunnerRunTimeout(t *testing.T) {
+	server := httptest.NewServer(
+		http.HandlerFunc(func(
+			responseWriter http.ResponseWriter,
+			request *http.Request,
+		) {
+			time.Sleep(100 * time.Millisecond)
+			responseWriter.WriteHeader(http.StatusOK)
+		}),
+	)
+	defer server.Close()
+
+	httpRunner := NewHTTPRunner()
+
+	configuration := Config{
+		Target:      server.URL,
+		Request:     1,
+		Concurrency: 1,
+		Timeout:     Duration(10 * time.Millisecond),
+	}
+
+	outcome, runError := httpRunner.Run(
+		context.Background(),
+		configuration,
+	)
+
+	if runError != nil {
+		t.Fatalf("unexpected runner error: %v", runError)
+	}
+
+	detail, validDetail := outcome.Detail.(HTTPDetail)
+	if !validDetail {
+		t.Fatalf("expected HTTPDetail, got %T", outcome.Detail)
+	}
+
+	if detail.Counts.Total != 1 {
+		t.Errorf("expected 1 total request, got %d", detail.Counts.Total)
+	}
+
+	if detail.Counts.Failed != 1 {
+		t.Errorf("expected 1 failed request, got %d", detail.Counts.Failed)
+	}
+
+	if detail.Counts.Succeeded != 0 {
+		t.Errorf("expected 0 successful requests, got %d", detail.Counts.Succeeded)
 	}
 }
 
@@ -330,6 +451,27 @@ func TestHTTPDetailRenderDetail(t *testing.T) {
 			)
 		}
 	}
+}
+
+func TestHTTPDetailRenderDetailWriteError(t *testing.T) {
+	detail := HTTPDetail{}
+
+	writer := &errorWriter{}
+
+	err := detail.RenderDetail(writer)
+	if err == nil {
+		t.Fatal("expected an error when writing HTTP detail")
+	}
+
+	if !strings.Contains(err.Error(), "write HTTP detail") {
+		t.Errorf("expected wrapped write error, got: %v", err)
+	}
+}
+
+type errorWriter struct{}
+
+func (writer *errorWriter) Write([]byte) (int, error) {
+	return 0, fmt.Errorf("simulated write failure")
 }
 
 func TestHTTPDetailKind(t *testing.T) {
