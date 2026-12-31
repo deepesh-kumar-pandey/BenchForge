@@ -1,0 +1,10 @@
+
+project: BenchForge
+
+benchmarks:
+  - name: HTTP Default Timeout Test
+    type: http
+    config:
+      target: http://localhost:8080/slow
+      request: 1
+      concurrency: 1
