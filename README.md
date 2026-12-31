@@ -118,6 +118,8 @@ The architecture is intended to make adding new workload types possible without 
 
 BenchForge uses the CLI as its entry point. The CLI loads YAML configuration or resolves presets, invokes the engine with each benchmark definition, and sends the resulting reports to the reporter. The engine delegates workload execution through the executor and runner registry.
 
+The `internal/preset` package keeps built-in definitions in the `builtInPresets` slice as the source of truth and to preserve their listing order. At package initialization, it builds `builtInPresetsByID` (`map[string]Preset`) from that slice for ID-based lookup.
+
 ### High-level architecture
 
 ```mermaid
@@ -527,10 +529,10 @@ Responsibilities:
 
 Responsibilities:
 
-- Define predefined workloads.
-- Expose available presets.
-- Retrieve preset definitions.
-- Execute presets through the benchmark engine.
+- Maintain built-in preset definitions.
+- Retrieve a preset by ID.
+- List available presets in their defined order.
+- Build benchmark configurations for preset execution.
 
 ### 6.9 `internal/metrics`
 
@@ -827,6 +829,49 @@ This makes performance analysis more informative, particularly when workloads ha
 ### 12.6 Testing before expansion
 
 New capabilities should preserve the existing execution contracts and be validated through tests before being integrated into the main execution pipeline.
+
+### 12.7 Built-in Preset Lookup
+
+The built-in preset slice remains the source of truth, and package initialization builds the ID lookup map from it. `GetPreset()` uses the map instead of iterating over the slice; `GetPresets()` continues to return presets in slice order. Adding a preset to the slice includes it in the lookup map during initialization. User-defined YAML benchmark configurations remain separate from the built-in preset catalog.
+
+#### Before — Linear Search (previous implementation)
+
+The previous implementation iterates through the slice until it finds a matching preset ID. This code is shown for historical comparison only and is no longer used by BenchForge.
+
+```go
+func GetPreset(id string) (Preset, error) {
+    for _, preset := range builtInPresets {
+        if preset.ID == id {
+            return preset, nil
+        }
+    }
+
+    return Preset{}, fmt.Errorf("preset %q not found", id)
+}
+```
+
+#### After — Hash Map Lookup (current implementation)
+
+The current implementation uses the preset ID as a map key to retrieve the corresponding preset directly.
+
+```go
+func GetPreset(id string) (Preset, error) {
+    preset, exists := builtInPresetsByID[id]
+    if !exists {
+        return Preset{}, fmt.Errorf("preset %q not found", id)
+    }
+
+    return preset, nil
+}
+```
+
+| Operation                       | Data Structure | Time Complexity |
+| ------------------------------- | -------------- | --------------- |
+| List all presets                | Slice          | O(n)            |
+| Retrieve preset by ID (before)  | Slice          | O(n)            |
+| Retrieve preset by ID (after)   | Hash map       | O(1) average    |
+
+Hash-map lookup is O(1) on average; this is not a guaranteed worst-case bound.
 
 </details>
 
